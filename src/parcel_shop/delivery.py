@@ -2,16 +2,21 @@
 
 from .models import DeliveryQuote, Order, ShippingBasis
 from .orders import basket_weight_grams, shipping_basis
-from .policy import delivery_method_for
-from .terms import HEAVY_PARCEL_GRAMS, SHIPPING_TERMS
+from .terms import EXPRESS, FREE_STANDARD, HEAVY_PARCEL_GRAMS, REMOTE_STANDARD, SHIPPING_TERMS, STANDARD
 
 
 def shipping_method(basis: ShippingBasis) -> str:
-    return delivery_method_for(basis)
+    if basis.express:
+        return EXPRESS
+    if not basis.remote and basis.subtotal_cents > 10_000:
+        return FREE_STANDARD
+    return REMOTE_STANDARD if basis.remote else STANDARD
 
 
 def estimate_business_days(order: Order, method: str) -> int:
     days = SHIPPING_TERMS[method].business_days
+    if method == EXPRESS and order.zone == "remote":
+        return days
     if basket_weight_grams(order) > HEAVY_PARCEL_GRAMS:
         days += 1
     return days

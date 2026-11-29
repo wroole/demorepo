@@ -3,12 +3,18 @@
 from .discounts import discount_cents
 from .models import CheckoutTotal, Order, ShippingBasis
 from .orders import shipping_basis
-from .policy import delivery_method_for
-from .terms import SHIPPING_TERMS
+from .terms import EXPRESS, FREE_STANDARD, REMOTE_STANDARD, SHIPPING_TERMS, STANDARD
+
+_FREE_FEE_CENTS = SHIPPING_TERMS[FREE_STANDARD].fee_cents
 
 
 def shipping_fee_cents(basis: ShippingBasis) -> int:
-    return SHIPPING_TERMS[delivery_method_for(basis)].fee_cents
+    if basis.express:
+        return SHIPPING_TERMS[EXPRESS].fee_cents
+    if not basis.remote and basis.subtotal_cents > 10_000:
+        return _FREE_FEE_CENTS
+    method = REMOTE_STANDARD if basis.remote else STANDARD
+    return SHIPPING_TERMS[method].fee_cents
 
 
 def checkout_total(order: Order) -> CheckoutTotal:
