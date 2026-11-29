@@ -10,7 +10,7 @@ def coupon_discount_cents(subtotal_cents: int, coupon: str | None) -> int:
         return 0
     if coupon.strip().upper() != WELCOME_COUPON:
         raise ValueError("Unknown discount code")
-    if subtotal_cents < WELCOME_MIN_CENTS:
+    if subtotal_cents <= WELCOME_MIN_CENTS:
         return 0
     return percent_of(subtotal_cents, WELCOME_PERCENT)
 

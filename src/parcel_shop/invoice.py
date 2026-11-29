@@ -4,12 +4,22 @@ from .checkout import checkout_total
 from .models import Invoice, InvoiceLine, Order, OrderLine, ShippingBasis
 from .money import format_euros
 from .orders import line_subtotal_cents, shipping_basis
-from .policy import delivery_method_for, return_window_open
-from .terms import SHIPPING_TERMS
+from .terms import EXPRESS, FREE_STANDARD, REMOTE_STANDARD, SHIPPING_TERMS, STANDARD
+
+_FREE_LABEL = SHIPPING_TERMS[FREE_STANDARD].label
 
 
 def shipping_label(basis: ShippingBasis) -> str:
-    return SHIPPING_TERMS[delivery_method_for(basis)].label
+    if basis.express:
+        return SHIPPING_TERMS[EXPRESS].label
+    if not basis.remote and basis.subtotal_cents > 10_000:
+        return _FREE_LABEL
+    method = REMOTE_STANDARD if basis.remote else STANDARD
+    return SHIPPING_TERMS[method].label
+
+
+def _invoice_window_open(days_since_delivery: int) -> bool:
+    return not (days_since_delivery < 0 or days_since_delivery > 30)
 
 
 def _invoice_line(line: OrderLine) -> InvoiceLine:
@@ -22,7 +32,7 @@ def build_invoice(order: Order, days_since_delivery: int) -> Invoice:
         tuple(_invoice_line(line) for line in order.lines),
         checkout_total(order),
         shipping_label(shipping_basis(order)),
-        return_window_open(days_since_delivery),
+        _invoice_window_open(days_since_delivery),
     )
 
 
